@@ -1,0 +1,14 @@
+{
+  "appId": "com.standee.player",
+  "appName": "Standee Player",
+  "webDir": "dist",
+  "server": {
+    "androidScheme": "http",
+    "cleartext": true
+  },
+  "plugins": {
+    "SplashScreen": {
+      "launchShowDuration": 0
+    }
+  }
+}

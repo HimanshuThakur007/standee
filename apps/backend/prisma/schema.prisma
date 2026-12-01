@@ -1,0 +1,173 @@
+datasource db {
+  provider = "sqlserver"
+  url      = env("DATABASE_URL")
+}
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+model Device {
+  id               String    @id @default(uuid())
+  name             String
+  pairingCode      String    @unique
+  isPaired         Boolean   @default(false)
+  status           String    @default("OFFLINE") @db.VarChar(50)
+  platform         String    @default("ANDROID") @db.VarChar(50)
+  orientation      String    @default("PORTRAIT") @db.VarChar(50)
+  resolution       String    @default("1080x1920")
+  location         String
+  ipAddress        String    @default("127.0.0.1")
+  activePlaylistId String?
+  activePlaylist   Playlist? @relation(fields: [activePlaylistId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  lastSeenAt       DateTime  @default(now())
+  storageUsedMb    Int       @default(0)
+  storageTotalMb   Int       @default(32768)
+  appVersion       String    @default("2.6.0")
+  remoteCommand    String?   @default("NONE")
+  emergencyMessage String?   @db.Text
+  createdById      String?
+  createdBy        User?     @relation("DeviceCreator", fields: [createdById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  schedules        Schedule[]
+  analytics        PlayLog[]
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+}
+
+model MediaItem {
+  id              String         @id @default(uuid())
+  name            String
+  type            String         @default("IMAGE") @db.VarChar(50)
+  url             String         @db.Text
+  thumbnailUrl    String?        @db.Text
+  sizeBytes       Int
+  durationSeconds Int
+  width           Int?
+  height          Int?
+  tags            String?        @db.Text
+  createdById     String?
+  createdBy       User?          @relation("MediaCreator", fields: [createdById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  playlistItems   PlaylistItem[]
+  analytics       PlayLog[]
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+}
+
+model Playlist {
+  id          String         @id @default(uuid())
+  name        String
+  description String?        @db.Text
+  layout      String         @default("FULLSCREEN") @db.VarChar(50)
+  tickerText  String?        @db.Text
+  createdById String?
+  createdBy   User?          @relation("PlaylistCreator", fields: [createdById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  items       PlaylistItem[]
+  devices     Device[]
+  schedules   Schedule[]
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+}
+
+model PlaylistItem {
+  id              String    @id @default(uuid())
+  playlistId      String
+  playlist        Playlist  @relation(fields: [playlistId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  mediaId         String
+  media           MediaItem @relation(fields: [mediaId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  orderIndex      Int
+  durationSeconds Int       @default(10)
+  transition      String    @default("FADE") @db.VarChar(50)
+}
+
+model Schedule {
+  id          String   @id @default(uuid())
+  name        String
+  playlistId  String
+  playlist    Playlist @relation(fields: [playlistId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  deviceId    String?
+  device      Device?  @relation(fields: [deviceId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  startTime   String
+  endTime     String
+  daysOfWeek  String   @default("[0,1,2,3,4,5,6]")
+  isActive    Boolean  @default(true)
+  createdById String?
+  createdBy   User?    @relation("ScheduleCreator", fields: [createdById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model PlayLog {
+  id        String    @id @default(uuid())
+  deviceId  String
+  device    Device    @relation(fields: [deviceId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  mediaId   String
+  media     MediaItem @relation(fields: [mediaId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  duration  Int
+  playedAt  DateTime  @default(now())
+}
+
+model Role {
+  id           String   @id @default(uuid())
+  name         String
+  code         String
+  description  String?  @db.Text
+  allowedMenus String?  @db.Text
+  isSystem     Boolean  @default(false)
+  createdById  String?
+  createdBy    User?    @relation("RoleCreator", fields: [createdById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  users        User[]
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+}
+
+model Permission {
+  id          String   @id @default(uuid())
+  key         String   @unique
+  name        String
+  description String   @db.Text
+  category    String   @default("General")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model User {
+  id               String     @id @default(uuid())
+  username         String     @unique
+  password         String
+  name             String
+  roleId           String?
+  role             Role?      @relation(fields: [roleId], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  roleName         String     @default("OPERATOR")
+  allowedMenus     String?    @db.Text
+  isSuperAdmin     Boolean    @default(false)
+  isAdmin          Boolean    @default(false)
+  companyCode      String?    @db.VarChar(100)
+  createdById      String?
+  createdBy        User?      @relation("UserHierarchy", fields: [createdById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  subUsers         User[]     @relation("UserHierarchy")
+  createdDevices   Device[]   @relation("DeviceCreator")
+  createdMedia     MediaItem[]@relation("MediaCreator")
+  createdPlaylists Playlist[] @relation("PlaylistCreator")
+  createdSchedules Schedule[] @relation("ScheduleCreator")
+  createdLicenses  License[]  @relation("LicenseCreator")
+  createdRoles     Role[]     @relation("RoleCreator")
+  isActive         Boolean    @default(true)
+  createdAt        DateTime   @default(now())
+  updatedAt        DateTime   @updatedAt
+}
+
+model License {
+  id          String    @id @default(uuid())
+  licenseKey  String    @unique
+  clientName  String
+  maxDevices  Int       @default(1)
+  status      String    @default("ACTIVE")
+  hardwareId  String?
+  issuedAt    DateTime  @default(now())
+  expiresAt   DateTime?
+  notes       String?   @db.Text
+  createdById String?
+  createdBy   User?     @relation("LicenseCreator", fields: [createdById], references: [id], onDelete: NoAction, onUpdate: NoAction)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}

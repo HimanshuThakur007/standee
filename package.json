@@ -1,0 +1,22 @@
+{
+  "name": "digital-signage-monorepo",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev:backend": "pnpm --filter @standee/backend dev",
+    "dev:admin": "pnpm --filter @standee/admin-panel dev",
+    "dev:player": "pnpm --filter @standee/player dev",
+    "dev:desktop": "pnpm --filter @standee/player desktop",
+    "build:exe": "pnpm --filter @standee/player build:exe",
+    "setup:mssql": "cd apps/backend && npx prisma db push && pnpm seed",
+    "setup:mysql": "cd apps/backend && npx prisma db push && pnpm seed",
+    "build:shared": "pnpm --filter @standee/shared build",
+    "build:backend": "pnpm --filter @standee/backend build",
+    "build:admin": "pnpm --filter @standee/admin-panel build",
+    "build:player": "pnpm --filter @standee/player build",
+    "seed": "pnpm --filter @standee/backend seed"
+  },
+  "devDependencies": {
+    "typescript": "^5.7.0"
+  }
+}
